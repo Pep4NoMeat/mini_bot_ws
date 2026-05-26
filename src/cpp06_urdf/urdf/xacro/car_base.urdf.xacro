@@ -1,0 +1,152 @@
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+    <xacro:property name="PI" value="3.1416"/>
+
+    <xacro:property name="base_link_x" value="0.2"/>
+    <xacro:property name="base_link_y" value="0.12"/>
+    <xacro:property name="base_link_z" value="0.07"/>
+
+    <xacro:property name="distance" value="0.015"/>
+
+    <xacro:property name="wheel_radius" value="0.025"/>
+    <xacro:property name="wheel_length" value="0.02"/>
+    <xacro:property name="caster_radius" value="0.008"/>
+
+    <material name="yellow">
+        <color rgba="0.7 0.7 0 0.8"/>
+    </material>
+
+    <material name="gray">
+        <color rgba="0.2 0.2 0.2 0.95"/>
+    </material>
+
+    <material name="red">
+        <color rgba="0.8 0.1 0.1 0.8"/>
+    </material>
+
+    <!-- footprint -->
+    <link name="base_footprint"/>
+
+    <!-- base -->
+    <link name="base_link">
+        <visual>
+            <geometry>
+                <box size="${base_link_x} ${base_link_y} ${base_link_z}"/>
+            </geometry>
+            <material name="yellow"/>
+        </visual>
+        <collision>
+            <geometry>
+                <box size="${base_link_x} ${base_link_y} ${base_link_z}"/>
+            </geometry>
+        </collision>
+        <inertial>
+            <mass value="1.0"/>
+            <inertia ixx="0.01" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.01"/>
+        </inertial>
+    </link>
+
+    <joint name="base_joint" type="fixed">
+        <parent link="base_footprint"/>
+        <child link="base_link"/>
+        <origin xyz="0 0 ${distance + base_link_z / 2}"/>
+    </joint>
+
+    <!-- 驱动轮宏 -->
+    <xacro:macro name="wheel_func" params="wheel_name is_left">
+        <link name="${wheel_name}_wheel">
+            <visual>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+                </geometry>
+                <origin rpy="${PI/2} 0 0"/>
+                <material name="gray"/>
+            </visual>
+            <collision>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+                </geometry>
+                <origin rpy="${PI/2} 0 0"/>
+            </collision>
+            <inertial>
+                <mass value="0.1"/>
+                <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
+            </inertial>
+        </link>
+        <joint name="${wheel_name}_joint" type="continuous">
+            <parent link="base_link"/>
+            <child link="${wheel_name}_wheel"/>
+            <origin xyz="0 ${base_link_y/2 * is_left} ${-(base_link_z/2 + distance - wheel_radius)}"/>
+            <axis xyz="0 1 0"/>
+        </joint>
+    </xacro:macro>
+
+    <!-- 左右驱动轮 -->
+    <xacro:wheel_func wheel_name="left" is_left="1"/>
+    <xacro:wheel_func wheel_name="right" is_left="-1"/>
+
+    <!-- 最优方案：真正的万向辅助轮，无卡顿、不侧翻 -->
+    <xacro:macro name="caster_wheel" params="caster_name x_pos">
+        <link name="${caster_name}_caster">
+            <visual>
+                <geometry>
+                    <sphere radius="${caster_radius}"/>
+                </geometry>
+                <material name="red"/>
+            </visual>
+            <collision>
+                <geometry>
+                    <sphere radius="${caster_radius}"/>
+                </geometry>
+            </collision>
+            <inertial>
+                <mass value="0.01"/>
+                <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+            </inertial>
+        </link>
+
+        <!-- 连续旋转关节 = 真正万向轮，超级顺滑 -->
+        <joint name="${caster_name}_joint" type="continuous">
+            <parent link="base_link"/>
+            <child link="${caster_name}_caster"/>
+            <origin xyz="${x_pos} 0 ${-(base_link_z/2 + distance - caster_radius)}"/>
+            <axis xyz="0 0 1"/>
+        </joint>
+
+        <!-- 极低摩擦，不卡不粘 -->
+        <gazebo reference="${caster_name}_caster">
+            <mu1>0.01</mu1>
+            <mu2>0.01</mu2>
+            <kp>1000000.0</kp>
+            <kd>1.0</kd>
+        </gazebo>
+    </xacro:macro>
+
+    <!-- 前后各一个辅助轮 -->
+    <xacro:caster_wheel caster_name="front" x_pos="${base_link_x/2 - 0.03}"/>
+    <xacro:caster_wheel caster_name="back"  x_pos="${-base_link_x/2 + 0.03}"/>
+
+    <!-- gazebo diff drive -->
+    <gazebo>
+        <plugin
+            name="diff_drive"
+            filename="libgazebo_ros_diff_drive.so">
+
+            <left_joint>left_joint</left_joint>
+            <right_joint>right_joint</right_joint>
+
+            <wheel_separation>0.12</wheel_separation>
+            <wheel_diameter>0.05</wheel_diameter>
+
+            <command_topic>cmd_vel</command_topic>
+            <odometry_topic>odom</odometry_topic>
+
+            <odometry_frame>odom</odometry_frame>
+            <robot_base_frame>base_footprint</robot_base_frame>
+
+            <publish_odom_tf>false</publish_odom_tf>
+            <publish_odom>true</publish_odom>
+        </plugin>
+    </gazebo>
+
+</robot>
