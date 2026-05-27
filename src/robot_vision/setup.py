@@ -29,6 +29,9 @@ setup(
             'state_machine = robot_vision.state_machine:main',
             'perception = robot_vision.perception:main',
             'controller = robot_vision.controller:main',
+            'vision_node = robot_vision.vision_node:main',
+            'behavior_node = robot_vision.behavior_node:main',
+            'control_node = robot_vision.control_node:main',
         ],
     },
 )

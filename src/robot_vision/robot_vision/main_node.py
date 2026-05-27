@@ -12,7 +12,7 @@ from geometry_msgs.msg import Twist
 import cv2
 
 from robot_vision.perception import Perception
-from robot_vision.state_machine import StateMachine
+from robot_vision.behavior import BehaviorManager
 from robot_vision.controller import Controller
 
 
@@ -24,14 +24,15 @@ class RobotNode(Node):
 
         self.perception = Perception()
 
-        self.state_machine = StateMachine()
+        self.behavior = BehaviorManager()
 
         self.controller = Controller()
 
-        self.timer = self.create_timer(
-            0.1,
-            self.control_loop
-        )
+        self.front_distance = 999.0
+        self.left_distance = 999.0
+        self.right_distance = 999.0
+
+        self.avoid_direction = None
 
         # ROS
         self.create_subscription(
@@ -61,140 +62,87 @@ class RobotNode(Node):
 
         self.perception.process_scan(msg)
 
+        self.front_distance = self.perception.front_distance
+        self.left_distance = self.perception.left_distance
+        self.right_distance = self.perception.right_distance
+
     # ===================================
     # 图像
     # ===================================
     def image_callback(self, msg):
         
-        self.latest_frame = self.perception.process_image(msg)
-
-        frame = self.perception.process_image(
-            msg
+        frame = self.perception.bridge.imgmsg_to_cv2(
+            msg,
+            desired_encoding='bgr8'
         )
 
-        state = self.state_machine.update(
-            self.perception
+        # ======================================
+        # 感知
+        # ======================================
+
+        result = self.perception.process(frame)
+
+        target_found = result["target_found"]
+        target_locked = result["target_locked"]
+        arrived = result["arrived"]
+        error = result["error"]
+
+        # ======================================
+        # 行为决策
+        # ======================================
+
+        obstacle = self.front_distance < 0.4
+
+        state = self.behavior.update(
+            target_found,
+            target_locked,
+            arrived,
+            obstacle
         )
 
-        # ===============================
-        # SEARCH
-        # ===============================
-        if state == "SEARCH":
+        # ======================================
+        # 避障方向记忆
+        # ======================================
 
-            twist = self.controller.search()
+        if state == "AVOID":
 
-        # ===============================
-        # TRACK
-        # ===============================
-        elif state == "TRACK":
+            if self.avoid_direction is None:
 
-            twist = self.controller.track(
-                self.perception.error
-            )
+                if self.left_distance > self.right_distance:
+                    self.avoid_direction = "LEFT"
+                else:
+                    self.avoid_direction = "RIGHT"
 
-        # ===============================
-        # ARRIVED
-        # ===============================
-        elif state == "ARRIVED":
+        else:
 
-            twist = self.controller.arrived()
+            self.avoid_direction = None
 
-        # ===============================
-        # AVOID
-        # ===============================
-        elif state == "AVOID":
+        # ======================================
+        # 控制器输出
+        # ======================================
 
-            twist, direction = self.controller.avoid(
-                self.perception.left_distance,
-                self.perception.right_distance,
-                self.state_machine.avoid_direction
-            )
-
-            self.state_machine.avoid_direction = direction
-
-        self.cmd_pub.publish(twist)
-
-        # 显示状态
-        cv2.putText(
-            frame,
-            f'STATE: {state}',
-            (10, 40),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            1,
-            (0,255,255),
-            2
+        twist = self.controller.get_cmd(
+            state,
+            error,
+            self.front_distance,
+            self.left_distance,
+            self.right_distance,
+            self.avoid_direction
         )
 
-        cv2.imshow("Robot View", frame)
-
-        cv2.waitKey(1)
-
-    def control_loop(self):
-
-        # 还没收到图像
-        if not hasattr(self, 'latest_frame'):
-            return
-
-        frame = self.latest_frame
-
-        state = self.state_machine.update(
-            self.perception
-        )
-
-        # =========================
-        # SEARCH
-        # =========================
-        if state == "SEARCH":
-
-            twist = self.controller.search()
-
-        # =========================
-        # TRACK
-        # =========================
-        elif state == "TRACK":
-
-            twist = self.controller.track(
-                self.perception.error
-            )
-
-        # =========================
-        # ARRIVED
-        # =========================
-        elif state == "ARRIVED":
-
-            twist = self.controller.arrived()
-
-        # =========================
-        # AVOID
-        # =========================
-        elif state == "AVOID":
-
-            twist, direction = self.controller.avoid(
-                self.perception.left_distance,
-                self.perception.right_distance,
-                self.state_machine.avoid_direction
-            )
-
-            self.state_machine.avoid_direction = direction
-
+        # ======================================
         # 发布速度
+        # ======================================
+
         self.cmd_pub.publish(twist)
 
-        # UI
-        cv2.putText(
-            frame,
-            f'STATE: {state}',
-            (10, 40),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            1,
-            (0,255,255),
-            2
+
+        cv2.imshow(
+            "Robot View",
+            result["debug_frame"]
         )
 
-        cv2.imshow("Robot View", frame)
-
         cv2.waitKey(1)
-
 
 def main(args=None):
 

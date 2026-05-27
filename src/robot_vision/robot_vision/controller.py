@@ -3,38 +3,11 @@ from geometry_msgs.msg import Twist
 
 class Controller:
 
-    def search(self):
-
-        twist = Twist()
-
-        twist.angular.z = -0.2
-
-        return twist
-
-    def track(self, error):
-
-        twist = Twist()
-
-        if error > 80:
-
-            twist.angular.z = -0.3
-
-        elif error < -80:
-
-            twist.angular.z = 0.3
-
-        else:
-
-            twist.linear.x = 0.12
-
-        return twist
-
-    def arrived(self):
-
-        return Twist()
-
-    def avoid(
+    def get_cmd(
         self,
+        state,
+        error,
+        front_distance,
         left_distance,
         right_distance,
         avoid_direction
@@ -42,21 +15,50 @@ class Controller:
 
         twist = Twist()
 
-        if avoid_direction is None:
+        # ======================
+        # SEARCH
+        # ======================
+        if state == "SEARCH":
 
-            if left_distance > right_distance:
-                avoid_direction = "LEFT"
+            twist.angular.z = -0.2
+
+        # ======================
+        # TRACK
+        # ======================
+        elif state == "TRACK":
+
+            # 简单比例控制
+            kp = 0.002
+
+            twist.angular.z = -kp * error
+
+            # 限幅
+            if twist.angular.z > 0.5:
+                twist.angular.z = 0.5
+
+            if twist.angular.z < -0.5:
+                twist.angular.z = -0.5
+
+            twist.linear.x = 0.12
+
+        # ======================
+        # AVOID
+        # ======================
+        elif state == "AVOID":
+
+            twist.linear.x = 0.05
+
+            if avoid_direction == "LEFT":
+                twist.angular.z = 0.4
             else:
-                avoid_direction = "RIGHT"
+                twist.angular.z = -0.4
 
-        if avoid_direction == "LEFT":
+        # ======================
+        # ARRIVED
+        # ======================
+        elif state == "ARRIVED":
 
-            twist.linear.x = 0.05
-            twist.angular.z = 0.4
+            twist.linear.x = 0.0
+            twist.angular.z = 0.0
 
-        else:
-
-            twist.linear.x = 0.05
-            twist.angular.z = -0.4
-
-        return twist, avoid_direction
+        return twist
