@@ -1,8 +1,62 @@
 import cv2
 import numpy as np
 
+from cv_bridge import CvBridge
+
 
 class Perception:
+
+    def __init__(self):
+
+        self.bridge = CvBridge()
+
+        self.front_distance = 999.0
+        self.left_distance = 999.0
+        self.right_distance = 999.0
+
+    # ======================================
+    # 雷达处理
+    # ======================================
+
+    def process_scan(self, msg):
+
+        ranges = msg.ranges
+
+        total = len(ranges)
+
+        middle = total // 2
+
+        front_ranges = ranges[middle - 20 : middle + 20]
+
+        left_ranges = ranges[middle + 20 : middle + 100]
+
+        right_ranges = ranges[middle - 100 : middle - 20]
+
+        def get_valid(region):
+
+            valid = [
+                r for r in region
+                if not np.isinf(r)
+                and not np.isnan(r)
+            ]
+
+            return min(valid) if valid else 999.0
+
+        self.front_distance = get_valid(
+            front_ranges
+        )
+
+        self.left_distance = get_valid(
+            left_ranges
+        )
+
+        self.right_distance = get_valid(
+            right_ranges
+        )
+
+    # ======================================
+    # 图像处理
+    # ======================================
 
     def process(self, frame):
 
@@ -19,12 +73,13 @@ class Perception:
             cv2.COLOR_BGR2HSV
         )
 
-        # ======================================
-        # 绿色HSV
-        # ======================================
+        lower_green = np.array(
+            [40, 40, 40]
+        )
 
-        lower_green = np.array([40, 40, 40])
-        upper_green = np.array([80, 255, 255])
+        upper_green = np.array(
+            [80, 255, 255]
+        )
 
         mask = cv2.inRange(
             hsv,
@@ -38,12 +93,7 @@ class Perception:
             cv2.CHAIN_APPROX_SIMPLE
         )
 
-        # ======================================
-        # 没找到目标
-        # ======================================
-
         if not contours:
-
             return result
 
         largest_contour = max(
@@ -55,9 +105,7 @@ class Perception:
             largest_contour
         )
 
-        # 小噪声过滤
         if area < 2000:
-
             return result
 
         result["target_found"] = True
@@ -65,10 +113,6 @@ class Perception:
         x, y, w, h = cv2.boundingRect(
             largest_contour
         )
-
-        # ======================================
-        # 画框
-        # ======================================
 
         cv2.rectangle(
             frame,
@@ -86,25 +130,13 @@ class Perception:
 
         result["error"] = error
 
-        # ======================================
-        # 是否锁定目标
-        # ======================================
-
         if abs(error) < 120:
 
             result["target_locked"] = True
 
-        # ======================================
-        # 是否到达
-        # ======================================
-
         if area > 100000:
 
             result["arrived"] = True
-
-        # ======================================
-        # 显示文字
-        # ======================================
 
         cv2.putText(
             frame,
