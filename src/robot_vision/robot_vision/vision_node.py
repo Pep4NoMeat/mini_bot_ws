@@ -5,7 +5,9 @@ import rclpy
 from rclpy.node import Node
 
 from sensor_msgs.msg import Image
-from std_msgs.msg import Float32MultiArray
+# from std_msgs.msg import Float32MultiArray
+
+from robot_interfaces.msg import TargetInfo
 
 from cv_bridge import CvBridge
 
@@ -39,8 +41,15 @@ class VisionNode(Node):
         # 发布目标信息
         # =========================
 
+        # 标准的Float32MultiArray消息格式
+        # self.target_pub = self.create_publisher(
+        #     Float32MultiArray,
+        #     '/vision/target',
+        #     10
+        # )
+
         self.target_pub = self.create_publisher(
-            Float32MultiArray,
+            TargetInfo,
             '/vision/target',
             10
         )
@@ -62,16 +71,26 @@ class VisionNode(Node):
         # 打包数据
         # =================================
 
-        data = Float32MultiArray()
+        # 标准的Float32MultiArray消息格式
+        # data = Float32MultiArray()
+        
+        data = TargetInfo()
 
-        data.data = [
+        # 标准的Float32MultiArray消息格式
+        # data.data = [
 
-            float(result["target_found"]),
-            float(result["target_locked"]),
-            float(result["arrived"]),
-            float(result["error"])
+        #     float(result["target_found"]),
+        #     float(result["target_locked"]),
+        #     float(result["arrived"]),
+        #     float(result["error"])
 
-        ]
+        # ]
+
+        data.target_found = float(result["target_found"])
+        data.target_locked = float(result["target_locked"]) 
+        data.arrived = float(result["arrived"])
+        data.error = float(result["error"])
+
 
         self.target_pub.publish(data)
 

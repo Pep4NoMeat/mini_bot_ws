@@ -4,7 +4,8 @@ import rclpy
 
 from rclpy.node import Node
 
-from std_msgs.msg import Float32MultiArray
+# from std_msgs.msg import Float32MultiArray
+from robot_interfaces.msg import TargetInfo
 from std_msgs.msg import String
 
 from robot_vision.behavior import BehaviorManager
@@ -22,8 +23,15 @@ class BehaviorNode(Node):
         # 订阅视觉结果
         # =========================
 
+        # self.create_subscription(
+        #     Float32MultiArray,
+        #     '/vision/target',
+        #     self.vision_callback,
+        #     10
+        # )
+
         self.create_subscription(
-            Float32MultiArray,
+            TargetInfo,
             '/vision/target',
             self.vision_callback,
             10
@@ -47,13 +55,13 @@ class BehaviorNode(Node):
 
     def vision_callback(self, msg):
 
-        target_found = bool(msg.data[0])
+        target_found = bool(msg.target_found)
 
-        target_locked = bool(msg.data[1])
+        target_locked = bool(msg.target_locked)
 
-        arrived = bool(msg.data[2])
+        arrived = bool(msg.arrived)
 
-        error = msg.data[3]
+        error = msg.error
 
         obstacle = self.front_distance < 0.4
 

@@ -5,7 +5,8 @@ import rclpy
 from rclpy.node import Node
 
 from std_msgs.msg import String
-from std_msgs.msg import Float32MultiArray
+# from std_msgs.msg import Float32MultiArray
+from robot_interfaces.msg import TargetInfo
 
 from geometry_msgs.msg import Twist
 
@@ -49,8 +50,15 @@ class ControlNode(Node):
         # 订阅视觉信息
         # =========================
 
+        # self.create_subscription(
+        #     Float32MultiArray,
+        #     '/vision/target',
+        #     self.vision_callback,
+        #     10
+        # )
+
         self.create_subscription(
-            Float32MultiArray,
+            TargetInfo,
             '/vision/target',
             self.vision_callback,
             10
@@ -89,7 +97,7 @@ class ControlNode(Node):
 
     def vision_callback(self, msg):
 
-        self.error = msg.data[3]
+        self.error = msg.error
 
     # =========================
     # 控制循环
