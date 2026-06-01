@@ -138,16 +138,6 @@ class Perception:
 
             result["arrived"] = True
 
-        cv2.putText(
-            frame,
-            f'Error: {error}',
-            (10, 30),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            1,
-            (0, 255, 0),
-            2
-        )
-
         result["debug_frame"] = frame
 
         return result

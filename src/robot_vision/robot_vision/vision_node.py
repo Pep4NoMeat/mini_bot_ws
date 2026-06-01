@@ -5,7 +5,7 @@ import rclpy
 from rclpy.node import Node
 
 from sensor_msgs.msg import Image
-# from std_msgs.msg import Float32MultiArray
+from std_msgs.msg import String
 
 from robot_interfaces.msg import TargetInfo
 
@@ -26,6 +26,22 @@ class VisionNode(Node):
 
         self.perception = Perception()
 
+        self.state = "SEARCH"
+
+        self.front_distance = 999.0
+
+        self.avoid_direction = "NONE"
+
+        # =========================
+        # 订阅机器人状态
+        # =========================
+        self.create_subscription(
+            String,
+            "/robot/state",
+            self.state_callback,
+            10
+        )
+
         # =========================
         # 订阅摄像头
         # =========================
@@ -37,22 +53,15 @@ class VisionNode(Node):
             10
         )
 
-        # =========================
-        # 发布目标信息
-        # =========================
-
-        # 标准的Float32MultiArray消息格式
-        # self.target_pub = self.create_publisher(
-        #     Float32MultiArray,
-        #     '/vision/target',
-        #     10
-        # )
-
         self.target_pub = self.create_publisher(
             TargetInfo,
             '/vision/target',
             10
         )
+
+    def state_callback(self,msg):
+
+        self.state = msg.data
 
     # =========================
     # 图像回调
@@ -70,21 +79,8 @@ class VisionNode(Node):
         # =================================
         # 打包数据
         # =================================
-
-        # 标准的Float32MultiArray消息格式
-        # data = Float32MultiArray()
         
         data = TargetInfo()
-
-        # 标准的Float32MultiArray消息格式
-        # data.data = [
-
-        #     float(result["target_found"]),
-        #     float(result["target_locked"]),
-        #     float(result["arrived"]),
-        #     float(result["error"])
-
-        # ]
 
         data.target_found = result["target_found"]
         data.target_locked = result["target_locked"]
@@ -93,6 +89,28 @@ class VisionNode(Node):
 
 
         self.target_pub.publish(data)
+
+        frame = result["debug_frame"]
+
+        cv2.putText(
+            frame,
+            f"State: {self.state}",
+            (10,70),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (255,255,0),
+            2
+        )
+
+        cv2.putText(
+            frame,
+            f'Error: {result["error"]}',
+            (10, 30),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (0, 255, 0),
+            2
+        )
 
         # =================================
         # 显示图像
