@@ -12,14 +12,13 @@ def generate_launch_description():
     model_path = os.path.join(pkg_path, "urdf/xacro", "car.urdf.xacro")
     robot_description = ParameterValue(Command(["xacro ", model_path]), value_type=str)
 
-    # 发布 robot_description 和关节状态
     robot_state_publisher = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         parameters=[{"robot_description": robot_description}]
     )
 
-    # ========== 2. 启动 Gazebo 并加载 TurtleBot3 的世界 ==========
+    # ========== 2. 启动 Gazebo ==========
     tb3_gazebo_share = get_package_share_directory('turtlebot3_gazebo')
     world_path = os.path.join(tb3_gazebo_share, 'worlds', 'turtlebot3_world.world')
 
@@ -31,22 +30,40 @@ def generate_launch_description():
         output="screen"
     )
 
-    # ========== 3. 将你的机器人模型放入 Gazebo 世界 ==========
+    # ========== 3. 生成机器人 ==========
     spawn_entity = Node(
         package="gazebo_ros",
         executable="spawn_entity.py",
         arguments=[
             "-topic", "robot_description",
             "-entity", "mini_car",
-            "-x", "-1.5",  # 注意这里：-x 和它的值 2.0 是两个独立的字符串
-            "-y", "-1.5",  # 同理，-y 和 1.5 也是分开的
+            "-x", "-1.5",
+            "-y", "-1.5",
             "-z", "0.0"
         ],
         output="screen"
     )
 
+    # =======================
+    # 这里加 EKF 节点
+    # =======================
+    ekf_params = os.path.join(
+        get_package_share_directory("cpp06_urdf"),
+        "config",
+        "ekf.yaml"
+    )
+
+    ekf_node = Node(
+        package="robot_localization",
+        executable="ekf_node",
+        name="ekf_filter_node",
+        output="screen",
+        parameters=[ekf_params]
+    )
+
     return LaunchDescription([
         robot_state_publisher,
         gazebo,
-        spawn_entity
+        spawn_entity,
+        ekf_node  # <-- 加入启动列表
     ])
