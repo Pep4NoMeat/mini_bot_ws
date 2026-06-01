@@ -3,10 +3,11 @@
 import rclpy
 
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 
-# from std_msgs.msg import Float32MultiArray
 from robot_interfaces.msg import TargetInfo
-from std_msgs.msg import String
+from sensor_msgs.msg import LaserScan
+from robot_interfaces.msg import RobotState
 
 from robot_vision.behavior import BehaviorManager
 
@@ -19,16 +20,26 @@ class BehaviorNode(Node):
 
         self.behavior = BehaviorManager()
 
-        # =========================
-        # 订阅视觉结果
-        # =========================
+        # 变量初始化
+        self.target_found = False
+        self.target_locked = False
+        self.arrived = False
+        self.front_distance = 999.0
+        self.left_distance = 999.0
+        self.right_distance = 999.0
+        self.state = "SEARCH"
+        self.avoid_direction = "LEFT"
 
-        # self.create_subscription(
-        #     Float32MultiArray,
-        #     '/vision/target',
-        #     self.vision_callback,
-        #     10
-        # )
+
+        # =========================
+        # 订阅传感器数据
+        # =========================
+        self.create_subscription(
+            LaserScan,
+            '/scan',
+            self.laser_callback,
+            qos_profile_sensor_data
+        )
 
         self.create_subscription(
             TargetInfo,
@@ -42,49 +53,72 @@ class BehaviorNode(Node):
         # =========================
 
         self.state_pub = self.create_publisher(
-            String,
+            RobotState,
             '/robot/state',
             10
         )
 
-        self.front_distance = 999.0
+        # =========================
+        # 定时器状态机
+        # =========================
 
-    # =========================
-    # 视觉回调
-    # =========================
+        self.timer = self.create_timer(0.1, self.run_state_machine)
+
+        
+    def get_avoid_direction(self):
+        # 左边更远 → 向左避障
+        if self.left_distance > self.right_distance:
+            return "LEFT"
+        # 右边更远 → 向右避障
+        else:
+            return "RIGHT"
 
     def vision_callback(self, msg):
+        
+        self.target_found = bool(msg.target_found)
+        self.target_locked = bool(msg.target_locked)
+        self.arrived = bool(msg.arrived)
 
-        target_found = bool(msg.target_found)
 
-        target_locked = bool(msg.target_locked)
+    # =========================
+    # 激光回调
+    # =========================
 
-        arrived = bool(msg.arrived)
+    def laser_callback(self, msg):
 
-        error = msg.error
+        def get_min_valid(ranges):
+            valid = [x for x in ranges if 0.1 < x < 10.0]
+            return min(valid) if valid else 999.0
 
+        self.front_distance = get_min_valid(msg.ranges[0:10] + msg.ranges[350:360])
+        self.left_distance = get_min_valid(msg.ranges[80:100])
+        self.right_distance = get_min_valid(msg.ranges[260:280])
+
+    # =========================
+    # 计时器状态机运行
+    # =========================
+
+    def run_state_machine(self):
+        
         obstacle = self.front_distance < 0.4
 
-        # =========================
-        # 状态机
-        # =========================
-
-        state = self.behavior.update(
-            target_found,
-            target_locked,
-            arrived,
+        self.state = self.behavior.update(
+            self.target_found,
+            self.target_locked,
+            self.arrived,
             obstacle
         )
 
-        state_msg = String()
+        self.avoid_direction = self.get_avoid_direction() 
 
-        state_msg.data = state
-
-        self.state_pub.publish(state_msg)
-
-        self.get_logger().info(
-            f'STATE: {state}'
-        )
+        # 打包状态消息    
+        pub_msg = RobotState()
+        pub_msg.state = self.state
+        pub_msg.avoid_direction = self.avoid_direction
+        pub_msg.front_distance = self.front_distance
+        pub_msg.left_distance = self.left_distance
+        pub_msg.right_distance = self.right_distance
+        self.state_pub.publish(pub_msg)
 
 
 def main(args=None):
