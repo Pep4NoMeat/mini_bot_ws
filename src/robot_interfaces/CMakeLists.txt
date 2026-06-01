@@ -26,6 +26,7 @@ endif()
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/TargetInfo.msg"
+  "msg/RobotState.msg"
 )
 
 ament_package()
