@@ -86,9 +86,9 @@ class VisionNode(Node):
 
         # ]
 
-        data.target_found = float(result["target_found"])
-        data.target_locked = float(result["target_locked"]) 
-        data.arrived = float(result["arrived"])
+        data.target_found = result["target_found"]
+        data.target_locked = result["target_locked"]
+        data.arrived = result["arrived"]
         data.error = float(result["error"])
 
 

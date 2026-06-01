@@ -24,9 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'color_detect = robot_vision.color_detect:main',
             'main_node = robot_vision.main_node:main',
-            'state_machine = robot_vision.state_machine:main',
             'perception = robot_vision.perception:main',
             'controller = robot_vision.controller:main',
             'vision_node = robot_vision.vision_node:main',

@@ -64,7 +64,7 @@ class Perception:
             "target_found": False,
             "target_locked": False,
             "arrived": False,
-            "error": 0,
+            "error": 0.0,
             "debug_frame": frame
         }
 
