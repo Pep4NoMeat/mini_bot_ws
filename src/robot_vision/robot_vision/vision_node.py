@@ -5,8 +5,7 @@ import rclpy
 from rclpy.node import Node
 
 from sensor_msgs.msg import Image
-from std_msgs.msg import String
-
+from robot_interfaces.msg import RobotState
 from robot_interfaces.msg import TargetInfo
 
 from cv_bridge import CvBridge
@@ -36,7 +35,7 @@ class VisionNode(Node):
         # 订阅机器人状态
         # =========================
         self.create_subscription(
-            String,
+            RobotState,
             "/robot/state",
             self.state_callback,
             10
@@ -61,7 +60,12 @@ class VisionNode(Node):
 
     def state_callback(self,msg):
 
-        self.state = msg.data
+        self.state = msg.state
+        self.front_distance = msg.front_distance
+        # self.left_distance = msg.left_distance
+        # self.right_distance = msg.right_distance
+        self.avoid_direction = msg.avoid_direction
+
 
     # =========================
     # 图像回调
@@ -109,6 +113,26 @@ class VisionNode(Node):
             cv2.FONT_HERSHEY_SIMPLEX,
             1,
             (0, 255, 0),
+            2
+        )
+
+        cv2.putText(
+            frame,
+            f'Front: {self.front_distance:.2f} m',
+            (10, 110),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (0, 255, 255),
+            2
+        )
+
+        cv2.putText(
+            frame,
+            f'Avoid: {self.avoid_direction}',
+            (10, 150),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (0, 255, 255),
             2
         )
 

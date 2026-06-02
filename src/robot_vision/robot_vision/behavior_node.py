@@ -11,6 +11,7 @@ from robot_interfaces.msg import RobotState
 
 from robot_vision.behavior import BehaviorManager
 
+import numpy as np
 
 class BehaviorNode(Node):
 
@@ -86,13 +87,20 @@ class BehaviorNode(Node):
 
     def laser_callback(self, msg):
 
-        def get_min_valid(ranges):
-            valid = [x for x in ranges if 0.1 < x < 10.0]
+        def get_valid(region):
+            valid = [r for r in region if 0.1 < r < 10.0 and not np.isinf(r) and not np.isnan(r)]
             return min(valid) if valid else 999.0
 
-        self.front_distance = get_min_valid(msg.ranges[0:10] + msg.ranges[350:360])
-        self.left_distance = get_min_valid(msg.ranges[80:100])
-        self.right_distance = get_min_valid(msg.ranges[260:280])
+        total = len(msg.ranges)
+        middle = total // 2
+
+        front_ranges = msg.ranges[middle - 20 : middle + 20]
+        left_ranges = msg.ranges[middle + 20 : middle + 100]
+        right_ranges = msg.ranges[middle - 100 : middle - 20]
+
+        self.front_distance = get_valid(front_ranges)
+        self.left_distance = get_valid(left_ranges)
+        self.right_distance = get_valid(right_ranges)
 
     # =========================
     # 计时器状态机运行
