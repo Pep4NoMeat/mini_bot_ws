@@ -19,8 +19,14 @@ def generate_launch_description():
     )
 
     # ========== 2. 启动 Gazebo ==========
-    tb3_gazebo_share = get_package_share_directory('turtlebot3_gazebo')
-    world_path = os.path.join(tb3_gazebo_share, 'worlds', 'turtlebot3_world.world')
+    # tb3_gazebo_share = get_package_share_directory('turtlebot3_gazebo')
+    # world_path = os.path.join(tb3_gazebo_share, 'worlds', 'turtlebot3_world.world')
+
+    # your_pkg = get_package_share_directory("cpp06_urdf")
+    # world_path = os.path.join(your_pkg, "worlds", "color_detect_world.world")
+
+    world_path = "/home/yyj/mini_bot_ws/src/cpp06_urdf/worlds/color_detect_world.world"
+
 
     gazebo = ExecuteProcess(
         cmd=[
@@ -37,8 +43,8 @@ def generate_launch_description():
         arguments=[
             "-topic", "robot_description",
             "-entity", "mini_car",
-            "-x", "-1.5",
-            "-y", "-1.5",
+            "-x", "0.0",
+            "-y", "0.0",
             "-z", "0.0"
         ],
         output="screen"
