@@ -46,41 +46,13 @@ class Controller:
         # ======================
         elif state == "AVOID":
 
-            wall_distance = 0.5
+            twist.linear.x = 0.05
 
-            # 前面太近
-            if front_distance < 0.35:
+            if avoid_direction == "LEFT":
+                twist.angular.z = 0.3
 
-                twist.linear.x = 0.0
-
-                if avoid_direction == "LEFT":
-                    twist.angular.z = 0.5
-                else:
-                    twist.angular.z = -0.5
-
-            # 沿墙
             else:
-
-                twist.linear.x = 0.10
-
-                if avoid_direction == "LEFT":
-
-                    error_wall = left_distance - wall_distance
-
-                    twist.angular.z = -error_wall
-
-                else:
-
-                    error_wall = right_distance - wall_distance
-
-                    twist.angular.z = error_wall
-
-                # 限幅
-                if twist.angular.z > 0.3:
-                    twist.angular.z = 0.3
-
-                if twist.angular.z < -0.3:
-                    twist.angular.z = -0.3
+                twist.angular.z = -0.3
 
         # ======================
         # ARRIVED
