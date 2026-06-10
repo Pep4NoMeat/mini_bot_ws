@@ -25,8 +25,9 @@ def generate_launch_description():
     # your_pkg = get_package_share_directory("cpp06_urdf")
     # world_path = os.path.join(your_pkg, "worlds", "color_detect_world.world")
 
-    world_path = "/home/yyj/mini_bot_ws/src/cpp06_urdf/worlds/color_detect_world.world"
+    # world_path = "/home/yyj/mini_bot_ws/src/cpp06_urdf/worlds/color_detect_world.world"
 
+    world_path = "/home/yyj/mini_bot_ws/src/cpp06_urdf/worlds/slam_world.world"
 
     gazebo = ExecuteProcess(
         cmd=[
