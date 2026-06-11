@@ -65,10 +65,10 @@
                 rpy="0 0 0"/>
     </joint>
 
-    <!-- Gazebo Camera 插件 -->
+    <!-- Gazebo Depth Camera 插件 -->
     <gazebo reference="camera">
 
-        <sensor name="camera_sensor" type="camera">
+        <sensor name="camera_sensor" type="depth">
 
             <always_on>true</always_on>
 
