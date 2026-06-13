@@ -76,6 +76,8 @@
 
             <visualize>true</visualize>
 
+            <topic>camera_sensor</topic>
+
             <camera>
 
                 <horizontal_fov>1.047</horizontal_fov>
@@ -88,13 +90,14 @@
 
                 <clip>
                     <near>0.1</near>
-                    <far>100</far>
+                    <far>10.0</far>
                 </clip>
 
             </camera>
 
-            <plugin name="gazebo_camera_controller"
-                    filename="libgazebo_ros_camera.so">
+            <plugin
+                name="gazebo_camera_controller"
+                filename="libgazebo_ros_camera.so">
 
                 <frame_name>camera</frame_name>
 
