@@ -1,0 +1,4 @@
+avoid_node:
+  ros__parameters:
+    linear_speed: 0.3
+    obstacle_distance: 0.6
