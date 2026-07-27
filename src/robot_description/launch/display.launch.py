@@ -6,12 +6,12 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch.substitutions import Command,LaunchConfiguration
 from launch.actions import DeclareLaunchArgument
 
-#示例： ros2 launch cpp06_urdf display.launch.py model:=`ros2 pkg prefix --share cpp06_urdf`/urdf/urdf/demo01_helloworld.urdf
+#示例： ros2 launch robot_description display.launch.py model:=`ros2 pkg prefix --share robot_description`/urdf/urdf/demo01_helloworld.urdf
 def generate_launch_description():
 
-    cpp06_urdf_dir = get_package_share_directory("cpp06_urdf")
-    default_model_path = os.path.join(cpp06_urdf_dir,"urdf/urdf","demo01_helloworld.urdf")
-    default_rviz_path = os.path.join(cpp06_urdf_dir,"rviz","display.rviz")
+    robot_description_dir = get_package_share_directory("robot_description")
+    default_model_path = os.path.join(robot_description_dir,"urdf/urdf","demo01_helloworld.urdf")
+    default_rviz_path = os.path.join(robot_description_dir,"rviz","display.rviz")
     model = DeclareLaunchArgument(name="model", default_value=default_model_path)
 
     # 加载机器人模型

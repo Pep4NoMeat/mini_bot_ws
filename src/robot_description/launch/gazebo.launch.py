@@ -8,7 +8,7 @@ import os
 
 def generate_launch_description():
     # ========== 1. 机器人模型描述 ==========
-    pkg_path = get_package_share_directory("cpp06_urdf")
+    pkg_path = get_package_share_directory("robot_description")
     model_path = os.path.join(pkg_path, "urdf/xacro", "car.urdf.xacro")
     robot_description = ParameterValue(Command(["xacro ", model_path]), value_type=str)
 
@@ -19,15 +19,7 @@ def generate_launch_description():
     )
 
     # ========== 2. 启动 Gazebo ==========
-    # tb3_gazebo_share = get_package_share_directory('turtlebot3_gazebo')
-    # world_path = os.path.join(tb3_gazebo_share, 'worlds', 'turtlebot3_world.world')
-
-    # your_pkg = get_package_share_directory("cpp06_urdf")
-    # world_path = os.path.join(your_pkg, "worlds", "color_detect_world.world")
-
-    # world_path = "/home/yyj/mini_bot_ws/src/cpp06_urdf/worlds/color_detect_world.world"
-
-    world_path = "/home/yyj/mini_bot_ws/src/cpp06_urdf/worlds/slam_world.world"
+    world_path = "/home/yyj/mini_bot_ws/src/robot_description/worlds/slam_world.world"
 
     gazebo = ExecuteProcess(
         cmd=[

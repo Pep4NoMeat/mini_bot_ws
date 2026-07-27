@@ -8,7 +8,7 @@ import os
 
 def generate_launch_description():
 
-    pkg_path = get_package_share_directory("cpp06_urdf")
+    pkg_path = get_package_share_directory("robot_description")
 
     config_dir = os.path.join(pkg_path, "config")
 
