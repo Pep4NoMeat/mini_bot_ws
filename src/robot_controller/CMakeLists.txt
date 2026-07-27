@@ -27,6 +27,7 @@ endif()
 add_executable(
   avoid_node
   src/avoid_node.cpp
+  src/main.cpp
 )
 
 # 连接ROS2库
@@ -48,5 +49,10 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+target_include_directories(
+  avoid_node
+  PUBLIC
+  include
+)
 
 ament_package()
