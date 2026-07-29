@@ -8,6 +8,18 @@ import os
 
 def generate_launch_description():
 
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                get_package_share_directory(
+                    'robot_description'
+                ),
+                'launch',
+                'gazebo.launch.py'
+            )
+        )
+    )
+
     controller = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -20,16 +32,4 @@ def generate_launch_description():
         )
     )
 
-    gazebo = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory(
-                    'gazebo_ros'
-                ),
-                'launch',
-                'gazebo.launch.py'
-            )
-        )
-    )
-
-    return LaunchDescription([controller, gazebo])
+    return LaunchDescription([gazebo, controller])
