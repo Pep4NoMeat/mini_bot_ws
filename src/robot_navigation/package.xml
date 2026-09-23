@@ -14,5 +14,7 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <nav2_core plugin="${prefix}/custom_planner_plugin.xml"/>
+    <nav2_core plugin="${prefix}/custom_controller_plugin.xml"/>
   </export>
 </package>

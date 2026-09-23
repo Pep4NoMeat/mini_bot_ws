@@ -9,15 +9,14 @@ SimpleNavigator::SimpleNavigator() : Node("simple_navigator")
     // this->get_parameter("goal_x", goal_x_);
     // this->get_parameter("goal_y", goal_y_);
 
-    goal_x_ = 0.0;
-    goal_y_ = 0.0;
-
     cmd_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 10);
 
     goal_sub_ = this->create_subscription<geometry_msgs::msg::PoseStamped>("/goal_pose", 10, std::bind(&SimpleNavigator::goal_callback, this, std::placeholders::_1));
 
     odom_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
         "/odom", 10, std::bind(&SimpleNavigator::odom_callback, this, std::placeholders::_1));
+
+    scan_sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>("/scan", 10, std::bind(&SimpleNavigator::scan_callback, this, std::placeholders::_1));
 
     timer_ = this->create_wall_timer(
         std::chrono::milliseconds(100),
@@ -26,8 +25,7 @@ SimpleNavigator::SimpleNavigator() : Node("simple_navigator")
             this));
 }
 
-void SimpleNavigator::odom_callback(
-    const nav_msgs::msg::Odometry::SharedPtr msg)
+void SimpleNavigator::odom_callback(const nav_msgs::msg::Odometry::SharedPtr msg)
 {
 
     robot_x_ =
@@ -68,15 +66,12 @@ void SimpleNavigator::odom_callback(
 
 void SimpleNavigator::control_callback()
 {
-    if (!odom_ready_)
+    if(!odom_ready_ || !goal_received_ || !scan_ready_)
     {
         return;
     }
 
-    if(!goal_received_)
-    {
-        return;
-    }
+    double front_distance = get_front_distance(latest_scan_);
 
     auto msg =
         geometry_msgs::msg::Twist();
@@ -105,20 +100,14 @@ void SimpleNavigator::control_callback()
     // {
     //     msg.linear.x = 0.2;
     // }
+
     double kp = 1.0;
 
-    msg.linear.x = 0.2;
+    // msg.linear.x = 0.2;
 
-    msg.angular.z = kp * yaw_error;
+    // msg.angular.z = kp * yaw_error;
 
-
-    msg.angular.z =
-        std::clamp(
-            msg.angular.z,
-            -0.5,
-            0.5
-        );
-
+    
     if (distance < 0.1)
     {
         RCLCPP_INFO(
@@ -130,6 +119,26 @@ void SimpleNavigator::control_callback()
 
         return;
     }
+
+    if(front_distance < 0.5)
+    {
+        //避障
+        msg.linear.x = 0;
+        msg.angular.z = 0.5;
+    }
+    else
+    {
+        //正常导航
+        msg.linear.x = 0.2;
+        msg.angular.z = kp*yaw_error;
+    }
+
+    msg.angular.z =
+        std::clamp(
+            msg.angular.z,
+            -0.5,
+            0.5
+        );
 
     cmd_pub_->publish(msg);
 
@@ -159,6 +168,14 @@ void SimpleNavigator::goal_callback(const geometry_msgs::msg::PoseStamped::Share
     );
 }
 
+void SimpleNavigator::scan_callback(sensor_msgs::msg::LaserScan::SharedPtr msg)
+{
+    latest_scan_ = msg;
+    scan_ready_ = true;
+
+}
+
+//角度归一化
 double SimpleNavigator::normalize_angle(double angle)
 {
     while(angle > M_PI)
@@ -172,4 +189,39 @@ double SimpleNavigator::normalize_angle(double angle)
     }
 
     return angle;
+}
+
+float SimpleNavigator::get_front_distance(sensor_msgs::msg::LaserScan::SharedPtr scan)
+{
+    
+    float min_distance = scan->range_max;
+
+    for(size_t i=0; i<scan->ranges.size(); i++)
+    {
+
+        float angle =
+            scan->angle_min +
+            i * scan->angle_increment;
+
+
+        if(angle > -0.52 && angle < 0.52)
+        {
+
+            float range = scan->ranges[i];
+
+
+            if(std::isfinite(range))
+            {
+                if(range < min_distance)
+                {
+                    min_distance = range;
+                }
+            }
+
+        }
+
+    }
+
+
+    return min_distance;
 }

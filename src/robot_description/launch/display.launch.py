@@ -11,7 +11,7 @@ def generate_launch_description():
 
     robot_description_dir = get_package_share_directory("robot_description")
     default_model_path = os.path.join(robot_description_dir,"urdf/urdf","demo01_helloworld.urdf")
-    default_rviz_path = os.path.join(robot_description_dir,"rviz","display.rviz")
+    # default_rviz_path = os.path.join(robot_description_dir,"rviz","display.rviz")
     model = DeclareLaunchArgument(name="model", default_value=default_model_path)
 
     # 加载机器人模型

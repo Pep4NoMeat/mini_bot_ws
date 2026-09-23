@@ -1,0 +1,5 @@
+<library path="robot_navigation_planner">
+	<class name="robot_navigation/CustomPlanner" type="robot_navigation::CustomPlanner" base_class_type="nav2_core::GlobalPlanner">
+	  <description>是一个自定义示例插件，用于生成自定义路径。</description>
+	</class>
+</library>
